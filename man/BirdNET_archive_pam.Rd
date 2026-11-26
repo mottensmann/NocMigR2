@@ -4,7 +4,14 @@
 \alias{BirdNET_archive_pam}
 \title{Archive validated records of PAM recordings}
 \usage{
-BirdNET_archive_pam(BirdNET_results, path2archive, db.xlsx, db.gpkg = NULL)
+BirdNET_archive_pam(
+  BirdNET_results,
+  path2archive,
+  db.xlsx,
+  db.gpkg = NULL,
+  .reformat = F,
+  .repair = F
+)
 }
 \arguments{
 \item{BirdNET_results}{path to verified BirdNET.xlsx file}

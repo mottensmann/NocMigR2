@@ -12,10 +12,11 @@
 
 #' @export
 #'
-BirdNET_archive_pam <- function(BirdNET_results, path2archive, db.xlsx, db.gpkg = NULL) {
+BirdNET_archive_pam <- function(BirdNET_results, path2archive, db.xlsx, db.gpkg = NULL, .reformat = F, .repair = F) {
 
   ## binding for global variables to please checks ...
-  Verification <- Comment <- Min_conf <- Overlap <- Sensitivity <- Hz <- File <- Sleep <- Rec <- . <- child <- NA
+  Verification <- Comment <- Min_conf <- Overlap <- Sensitivity <- Hz <-
+    File <- Sleep <- Rec <- . <- child <- Gain <- NA
 
   ## Checks --
   if (!dir.exists(path2archive)) {
@@ -54,6 +55,10 @@ BirdNET_archive_pam <- function(BirdNET_results, path2archive, db.xlsx, db.gpkg 
 
     ### Append meta data --
     data_meta <- readxl::read_xlsx(BirdNET_results, sheet = "Meta")
+
+    req_cols <- c('Min_conf', 'Overlap', 'Sensitivity', 'Hz', 'Gain', 'Sleep', 'Rec')
+    data_meta[,req_cols[!req_cols %in% names(data_meta)]] <- NA
+
     data_df <- cbind(data_df, data_meta) |>
       ## format vars
       dplyr::mutate(
@@ -155,20 +160,20 @@ BirdNET_archive_pam <- function(BirdNET_results, path2archive, db.xlsx, db.gpkg 
     if (!is.null(db.gpkg)) {
       db_import_sf <- sf::st_as_sf(db_import, coords = c("Lon", "Lat"), crs = "EPSG:4326")
 
-     if (file.exists(db.gpkg)) {
-       db.gpkg <- tools::file_path_as_absolute(db.gpkg)
-       sf::st_write(db_import_sf,
-                    dsn = db.gpkg,
-                    layer = 'Records',
-                    layer_options = "OVERWRITE=FALSE",
-                    append = TRUE)
-     } else if (!file.exists(db.gpkg)) {
-       sf::st_write(db_import_sf,
-                    dsn = db.gpkg,
-                    layer = 'Records',
-                    layer_options = "OVERWRITE=FALSE",
-                    append = FALSE)
-     }
+      if (file.exists(db.gpkg)) {
+        db.gpkg <- tools::file_path_as_absolute(db.gpkg)
+        sf::st_write(db_import_sf,
+                     dsn = db.gpkg,
+                     layer = 'Records',
+                     layer_options = "OVERWRITE=FALSE",
+                     append = TRUE)
+      } else if (!file.exists(db.gpkg)) {
+        sf::st_write(db_import_sf,
+                     dsn = db.gpkg,
+                     layer = 'Records',
+                     layer_options = "OVERWRITE=FALSE",
+                     append = FALSE)
+      }
     }
 
     ## replace links in (old) BirdNET results file --
@@ -183,7 +188,7 @@ BirdNET_archive_pam <- function(BirdNET_results, path2archive, db.xlsx, db.gpkg 
       colNames = FALSE,
       start_row  = 2)
     openxlsx2::wb_save(wb, file = BirdNET_results, overwrite = TRUE)
-    return(db_import)
+    output <- db_import
 
   } else {
     message("No verified detections in ", BirdNET_results, "!")
@@ -195,8 +200,9 @@ BirdNET_archive_pam <- function(BirdNET_results, path2archive, db.xlsx, db.gpkg 
                          File = NA) %>%
       cbind(., data_meta)
   }
-  reformat_db(path = db.xlsx)
-  BirdNET_archive_repair(path = db.xlsx, path2archive = path2archive)
+
+  if (isTRUE(.reformat)) reformat_db(path = db.xlsx)
+  if (isTRUE(.repair)) BirdNET_archive_repair(path = db.xlsx, path2archive = path2archive)
   return(output)
 }
 
