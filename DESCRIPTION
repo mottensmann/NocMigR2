@@ -1,8 +1,8 @@
 Package: NocMigR2
 Type: Package
 Title: A Suite of Functions to Play with NocMig and Other Long-Term Recordings
-Version: 0.1.3.9900
-Date: 2026-06-22
+Version: 0.1.4.9900
+Date: 2026-12-12
 Authors@R: c(
     person("Meinolf", "Ottensmann", email = "meinolf.ottensmann@web.de", role = c("aut","cre"), 
     comment = c(ORCID = "0000-0003-3112-6928")))
@@ -35,8 +35,6 @@ Imports:
 Suggests: 
     testthat (>= 3.0.0),
     reticulate,
-    knitr,
     rmarkdown
 Config/testthat/edition: 3
-VignetteBuilder: knitr
 Config/roxygen2/version: 8.0.0
