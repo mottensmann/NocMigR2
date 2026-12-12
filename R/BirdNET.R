@@ -999,13 +999,16 @@ BirdNET_table <- function(path = NULL, recursive = FALSE, model = c('BirdNET v2.
 .extract_events <- function(xlsx, nmax = NULL, nval = 10, my_xlsx, my_pattern, output, sec = 1) {
 
   Comment <- NA
-  ## track row number
   xlsx[['rownum']] <- 1:nrow(xlsx)
-  ## subset events to detect
+  ## Subset nmax events to extract and pick nval to validate
   df <- lapply(unique(xlsx[["Taxon"]]), .select_events, df = xlsx, nmax = nmax, nval = nval)
   df <- do.call("rbind", df)
-  selected_rows <- dplyr::filter(df, Comment == "Event extracted")[["rownum"]]
+  df <- df[order(df$rownum),]
 
+  selected_rows <-
+    sort(dplyr::filter(df, Comment == "Event extracted")[["rownum"]])
+
+  ## extract selected events
   out <- pbapply::pblapply(selected_rows, function(r) {
 
     ## find wav file
