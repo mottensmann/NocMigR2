@@ -7,6 +7,8 @@
 #' @param path2archive path to archive audio data
 #' @param db.xlsx local database (.xlsx) to which verified records are added
 #' @param db.gpkg local database (.gpkg) to which verified records are added
+#' @param .reformat boolean
+#' @param .repair boolean
 #' @importFrom sf st_as_sf
 #' @importFrom sf st_write
 
@@ -532,7 +534,7 @@ BirdNET_archive <- function(
     dplyr::filter(folder.df, file %in% df.backup[["File"]]) %>%
     dplyr::mutate(to_path = file.path(file.path(path2archive, "True positives"), child))
 
-  taxa <- unique(data_df$Taxon[data_df$Verification == "T"])
+  taxa <- unique(data_df$Taxon[data_df$Verification %in% c("T","TRUE","true postive")])
 
   ## Attempt to create main dir
   dir.create(file.path(path2archive, "True positives"), showWarnings = FALSE)
