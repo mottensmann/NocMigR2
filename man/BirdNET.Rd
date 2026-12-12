@@ -9,7 +9,7 @@ BirdNET(
   recursive = FALSE,
   meta = NULL,
   am_config = FALSE,
-  model = c("BirdNET v2.4", "Perch v2")
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2")
 )
 }
 \arguments{
@@ -21,7 +21,7 @@ BirdNET(
 
 \item{am_config}{logical. attempt to read Audiomoth configuration file if TRUE}
 
-\item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
 \description{
 Processing data analysed using BirdNET-Analyzer

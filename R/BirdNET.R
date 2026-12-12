@@ -3,7 +3,7 @@
 #' @inheritParams BirdNET_results2txt
 #' @param meta optional. data.frame with recording metadata
 #' @param am_config logical. attempt to read Audiomoth configuration file if TRUE
-#' @param model One of \code{c('BirdNET v2.4', 'Perch v2')}
+#' @param model One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}
 #' @examples
 #' \dontrun{BirdNET(path = "Path to files")}
 #' @import magrittr
@@ -13,13 +13,13 @@ BirdNET <- function(path = NULL,
                     recursive = FALSE,
                     meta = NULL,
                     am_config = FALSE,
-                    model = c('BirdNET v2.4', 'Perch v2')) {
+                    model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
 
   if (!dir.exists(path)) stop("provide valid path")
   model <- match.arg(model)
 
   # Load existing workbook
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     xlsx <- 'BirdNET.xlsx'
   } else if (model == 'Perch v2') {
     xlsx <- 'Perch.xlsx'
@@ -75,6 +75,7 @@ BirdNET <- function(path = NULL,
   Records <- data.frame(
     Taxon =  BirdNET_results$label2,
     Detector = dplyr::case_when(model == 'BirdNET v2.4' ~ 'BirdNET',
+                                model == 'BirdNET v3.0' ~ 'BirdNET',
                                 model == 'Perch v2' ~ 'Perch',
                                 TRUE ~ model),
     ID = NA,
@@ -169,45 +170,43 @@ BirdNET_cleanup <- function(path = NULL, cleanup = FALSE) {
   }
 }
 
-#' Extract specific event from BirdNET results file
+#' Extract events from BirdNET results files
 #'
 #' @description
-#' Extract events detected by BirdNET-Analyzer from original recording files. As labels species names and a time-stamp are used. As guidance for manual inspection of results, a maximum of 10 samples per taxon are randomly selected for validation. Selected segments are highlighted using the keyword 'validate' in the Quality column of the resulting `BirdNET.xlsx` file. Furthermore, the Comments column is populated with a consecutive numbering (1:N) per taxon.
+#' Extracts short segments around events detected using AI-based classification.
+#' A file link is added to the corresponding xlsx database (`BirdNET.xlsx` or `Perch.xlsx`).
+#' For validation purposes, up to 10 events are picked randomly for each taxon and indicated
+#' keyword 'validate' in the Quality column (outdated name, will be reamed at some point).
 #'
-#' @details
-#' There are a couple of important prerequisites:
-#'
-#' (1) Run analyzer.py to detect events, making sure that --i and --o specify the same location.
-#' (2) Reshape BirdNET results using function \code{\link{BirdNET}}
+#' The function can only run once results were formated with \code{BirdNET()}
 #'
 #' @param path path. Relative path will be converted to absolute path.
 #' @param output path to write wav files
-#' @param taxon optional. select target taxa
-#' @param score minimum confidence score
 #' @param nmax maximum number of segments per taxon. defaults to NULL
+#' @param nval maximum number of segments per taxon to validate. defaults to 10
 #' @param sec seconds before and after target to extract
-#' @param hyperlink optional. Insert hyperlink to audio file in xlsx document. Only if records are not filtered.
+#' @param hyperlink optional. Insert hyper-link to audio file in .xlsx document. Only if records are not filtered.
 #' @inheritParams BirdNET
 #' @export
 #'
-BirdNET_extract <- function(path = NULL,
-                            taxon = NULL,
-                            score = NULL,
-                            nmax = NULL,
-                            sec = 1,
-                            output = NULL,
-                            hyperlink = F,
-                            model = c('BirdNET v2.4', 'Perch v2')) {
+BirdNET_extract <- function(
+    path = NULL,
+    nmax = NULL,
+    nval = 10,
+    sec = 1,
+    output = NULL,
+    hyperlink = F,
+    model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
 
-  ## binding for global variables to please checks ...
+  ## binding global variables
   name <- NA
 
   model <- match.arg(model)
 
-  # Load existing workbook
-  if (model ==        'BirdNET v2.4') {
+  # Load workbook
+  if (model %in%    c('BirdNET v2.4', 'BirdNET v3.0')) {
     my_xlsx <-        'BirdNET.xlsx'
-    my_pattern    <-  'BirdNET.results.txt'
+    my_pattern <-     'BirdNET.results.txt'
 
   } else if (model == 'Perch v2') {
     my_xlsx <-        'Perch.xlsx'
@@ -217,7 +216,6 @@ BirdNET_extract <- function(path = NULL,
   if (!dir.exists(path)) stop("provide valid path")
   path <- tools::file_path_as_absolute(path)
 
-  ## 1.) Check for BirdNET.xlsx and load if present
   if (!file.exists(file.path(path, my_xlsx))) stop(my_xlsx, " not found")
   xlsx <- readxl::read_xlsx(file.path(path, my_xlsx))
 
@@ -225,34 +223,6 @@ BirdNET_extract <- function(path = NULL,
   ## Attempt by all files unique and containing extracted in file name
   if (!any(duplicated(xlsx$File)) & stringr::str_detect(xlsx$File[1], "extracted")) {
     stop(xlsx, " already formatted using BirdNET_extract!. Run again with BirdNET() will override existing data")
-  }
-
-  ## 2.) Optional: Subset results to extract
-  if (!is.null(taxon)) {
-    Taxon = NA
-    if (length(taxon) == 1) {
-      xlsx <- dplyr::filter(xlsx, Taxon == taxon)
-    } else {
-      xlsx <- dplyr::filter(xlsx, Taxon %in% taxon)
-    }
-
-  }
-
-  if (!is.null(score)) {
-    Score = NA
-    xlsx <- dplyr::filter(xlsx, Score >= score)
-  }
-
-  if (!is.null(nmax)) {
-    xlsx <- lapply(unique(xlsx[["Taxon"]]), function(one_taxon) {
-      df <- dplyr::filter(xlsx, Taxon == one_taxon)
-      if (nrow(df) > nmax) {
-        return(df[sample(1:nrow(df), nmax, F),])
-      } else {
-        return(df)
-      }
-    })
-    xlsx <- do.call("rbind", xlsx)
   }
 
   ## create folder per taxon
@@ -265,52 +235,15 @@ BirdNET_extract <- function(path = NULL,
     }})
 
   ## 3.) Extract ...
-  message("Extract events")
-  out <- pbapply::pbsapply(1:nrow(xlsx), function(r) {
-
-    ## find wav file
-    wav <- stringr::str_replace( xlsx[[r, "File"]], my_pattern, "WAV")
-    format <- ".WAV"
-
-    if (!file.exists(wav)) {
-      ## check lower-case
-      wav <- stringr::str_replace( xlsx[[r, "File"]], my_pattern, "wav")
-      format <- ".wav"
-    }
-
-    if (!file.exists(wav)) stop(wav, "not found")
-
-    ##  select event time stamps
-    t0 <- xlsx[[r, "T0"]]; t1 <- xlsx[[r, "T1"]]; t2 <- xlsx[[r, "T2"]]
-
-    ## create a suitable file name
-    name <- file.path(
-      output,
-      xlsx[r, "Taxon"],
-      paste0(
-        xlsx[[r, "Taxon"]], "_",
-        trimws(stringr::str_replace_all(
-          as.character(t1), c(":" = "", "-" = "", " " = "_"))), format))
-
-    ## add buffer around event
-    from = as.numeric(difftime(t1, t0, units = "secs")) - sec
-    if (from < 0) from <- 0
-    to = as.numeric(difftime(t2, t0, units = "secs")) + sec
-    if (to > t2) to <- t2
-
-    ## extract event
-    event <- tuneR::readWave(
-      filename = wav,
-      from = from,
-      to = to,
-      units = "seconds")
-
-    ## export audio segments
-    tuneR::writeWave(
-      object = event,
-      filename = name)
-    return(name)
-  })
+  message("Extract events") ##-----
+  xlsx <- .extract_events(
+    xlsx       = xlsx,
+    my_pattern = my_pattern,
+    my_xlsx    = my_xlsx,
+    output     = output,
+    sec        = sec,
+    nmax       = nmax,
+    nval       = nval)
 
   ## put hyperlink(s) in excel sheet?
   if (isTRUE(hyperlink)) {
@@ -324,8 +257,8 @@ BirdNET_extract <- function(path = NULL,
     n_cols <- ncol(data)
 
     ## create hyperlink
-    urls_full     <- out
-    urls_short    <- basename(out)
+    urls_full     <- xlsx[["File"]]
+    urls_short    <- basename(xlsx[["File"]])
 
     ## insert in wb ...
     wb <- openxlsx2::wb_add_data(
@@ -355,8 +288,8 @@ BirdNET_extract <- function(path = NULL,
     n_cols <- ncol(data)
 
     ## create hyperlink
-    urls_full     <- out
-    urls_short    <- basename(out)
+    urls_full     <- xlsx[["File"]]
+    urls_short    <- basename(xlsx[["File"]])
 
     ## insert in wb ...
     wb <- openxlsx2::wb_add_data(
@@ -368,18 +301,6 @@ BirdNET_extract <- function(path = NULL,
       start_row  = 2)
 
     openxlsx2::wb_save(wb = wb, file =  file.path(path, my_xlsx))
-  }
-
-  ## Add information for validation of subsets
-
-  for (one_taxon in unique(xlsx[["Taxon"]])) {
-    ## find rows ...
-    matching_rows <- which(xlsx[["Taxon"]] == one_taxon)
-    ## set consecutive numbers ...
-    xlsx[["Comment"]][matching_rows] <- 1:length(matching_rows)
-    ## select segments for validation ...
-    picked_samples <- sample_rows(x = matching_rows)
-    xlsx[["Quality"]][picked_samples] <- 'Validate !'
   }
 
   ## open workbook as it is ...
@@ -665,13 +586,16 @@ BirdNET_meta <- function(
 #'
 #' @keywords internal
 #'
-BirdNET_results2txt <- function(path = NULL, recursive = FALSE, model = c('BirdNET v2.4', 'Perch v2')) {
+BirdNET_results2txt <- function(
+    path = NULL,
+    recursive = FALSE,
+    model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
 
   if (!dir.exists(path)) stop("provide valid path")
   model <- match.arg(model)
 
   # Load existing results.txt files
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     my_pattern    <- 'BirdNET.results.txt'
     my_replacement <- "BirdNET.labels.txt"
   } else if (model == 'Perch v2') {
@@ -842,13 +766,13 @@ BirdNET_species.list <- function(
 #' @inheritParams BirdNET_results2txt
 #' @export
 #'
-BirdNET_tidyup <- function(path, recursive, model = c('BirdNET v2.4', 'Perch v2')) {
+BirdNET_tidyup <- function(path, recursive, model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
 
 
   model <- match.arg(model)
 
   # Load existing workbook
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     my_pattern    <- 'BirdNET.results.txt'
   } else if (model == 'Perch v2') {
     my_pattern <- 'Perch.results.txt'
@@ -901,12 +825,12 @@ BirdNET_tidyup <- function(path, recursive, model = c('BirdNET v2.4', 'Perch v2'
 #' @inheritParams BirdNET
 #' @keywords internal
 #'
-BirdNET_name_repair <- function(path, model = c('BirdNET v2.4', 'Perch v2')) {
+BirdNET_name_repair <- function(path, model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
 
   model <- match.arg(model)
 
   # Load existing workbook
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     xlsx    <- 'BirdNET.xlsx'
   } else if (model == 'Perch v2') {
     xlsx <- 'Perch.xlsx'
@@ -945,7 +869,7 @@ BirdNET_name_repair <- function(path, model = c('BirdNET v2.4', 'Perch v2')) {
 #' @inheritParams BirdNET_results2txt
 #' @keywords internal
 #'
-BirdNET_table <- function(path = NULL, recursive = FALSE, model = c('BirdNET v2.4', 'Perch v2')) {
+BirdNET_table <- function(path = NULL, recursive = FALSE, model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
   if (!dir.exists(path)) stop("provide valid path")
 
   ## binding for global variables to please checks ...
@@ -954,7 +878,7 @@ BirdNET_table <- function(path = NULL, recursive = FALSE, model = c('BirdNET v2.
   model <- match.arg(model)
 
   # Load existing workbook
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     my_pattern <- "BirdNET.labels.txt"
   } else if (model == 'Perch v2') {
     my_pattern <- 'Perch.labels.txt'
@@ -1022,4 +946,118 @@ BirdNET_table <- function(path = NULL, recursive = FALSE, model = c('BirdNET v2.
     results <- list()
   }
   return(results)
+}
+
+### Internal function ----------------------------------------------------------
+#' Select events, allowing to define a maximum using \code{nmax} for each \code{taxon}
+#'
+#' @param df data frame
+#' @param x selected taxon
+#' @inheritParams birdNET_extract nmax
+#' @param nval integer
+#' @keywords internal
+#' @noRd
+.select_events <- function(df, x, nmax = NULL, nval = NULL) {
+  ## find all events
+  rows <- which(df[["Taxon"]] == x)
+  ## set comment to indicate extracted
+  if (!is.null(nmax)) {
+    ## events > nmax
+    if (length(rows) > nmax) {
+      picked <- sample(rows, nmax)
+    } else {
+      picked <- rows
+    }
+  } else {
+    picked <- rows
+  }
+  df[["Comment"]][picked] <- "Event extracted"
+
+  ## indicate validate
+  if (!is.null(nval)) {
+    ## events > nmax
+    if (length(picked) > nval) {
+      picked <- sample(picked, nval)
+    } else {
+      picked <- rows
+    }
+
+  } else {
+    picked <- rows
+  }
+  df[["Quality"]][picked] <- 'Validate !'
+  return(df[rows,])
+}
+
+#' Extract events
+#' @param xlsx data frame
+#' @param my_xlsx character
+#' @param my_pattern character
+#' @inheritParams birdNET_extract nmax
+#' @param nval integer
+#' @noRd
+.extract_events <- function(xlsx, nmax = NULL, nval = 10, my_xlsx, my_pattern, output, sec = 1) {
+
+  Comment <- NA
+  ## track row number
+  xlsx[['rownum']] <- 1:nrow(xlsx)
+  ## subset events to detect
+  df <- lapply(unique(xlsx[["Taxon"]]), .select_events, df = xlsx, nmax = nmax, nval = nval)
+  df <- do.call("rbind", df)
+  selected_rows <- dplyr::filter(df, Comment == "Event extracted")[["rownum"]]
+
+  out <- pbapply::pblapply(selected_rows, function(r) {
+
+    ## find wav file
+    wav <- stringr::str_replace(df[[r, "File"]], my_pattern, "WAV")
+    format <- ".WAV"
+
+    if (!file.exists(wav)) {
+      ## check lower-case
+      wav <- stringr::str_replace(df[[r, "File"]], my_pattern, "wav")
+      format <- ".wav"
+    }
+
+    if (!file.exists(wav)) stop(wav, "not found")
+
+    ##  select event time stamps
+    t0 <- df[[r, "T0"]]; t1 <- df[[r, "T1"]]; t2 <- df[[r, "T2"]]
+
+    ## create a suitable file name
+    name <- file.path(
+      output,
+      df[r, "Taxon"],
+      paste0(
+        df[[r, "Taxon"]], "_",
+        trimws(stringr::str_replace_all(
+          as.character(t1), c(":" = "", "-" = "", " " = "_"))), format))
+
+    ## add buffer around event
+    from = as.numeric(difftime(t1, t0, units = "secs")) - sec
+    if (from < 0) from <- 0
+    to = as.numeric(difftime(t2, t0, units = "secs")) + sec
+    if (to > t2) to <- t2
+
+    ## extract event
+    event <- tuneR::readWave(
+      filename = wav,
+      from = from,
+      to = to,
+      units = "seconds")
+
+    ## export audio segments
+    tuneR::writeWave(
+      object = event,
+      filename = name)
+    df[[r, 'File']] <- name
+    return(df[r, ])
+  })
+  out <- do.call('rbind', out)
+
+  ## Update xlsx file content
+  xlsx[out[["rownum"]],'File'] <- out[["File"]]
+  xlsx[df[["rownum"]], "Comment"] <- df[["Comment"]]
+  xlsx[df[["rownum"]], "Quality"] <- df[["Quality"]]
+
+  return(xlsx)
 }

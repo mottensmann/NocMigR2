@@ -7,7 +7,7 @@
 BirdNET_table(
   path = NULL,
   recursive = FALSE,
-  model = c("BirdNET v2.4", "Perch v2")
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2")
 )
 }
 \arguments{
@@ -15,7 +15,7 @@ BirdNET_table(
 
 \item{recursive}{logical. Should the listing recurse into directories?}
 
-\item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
 \description{
 Data frame of BirdNET detections

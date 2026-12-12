@@ -2,42 +2,38 @@
 % Please edit documentation in R/BirdNET.R
 \name{BirdNET_extract}
 \alias{BirdNET_extract}
-\title{Extract specific event from BirdNET results file}
+\title{Extract events from BirdNET results files}
 \usage{
 BirdNET_extract(
   path = NULL,
-  taxon = NULL,
-  score = NULL,
   nmax = NULL,
+  nval = 10,
   sec = 1,
   output = NULL,
   hyperlink = F,
-  model = c("BirdNET v2.4", "Perch v2")
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2")
 )
 }
 \arguments{
 \item{path}{path. Relative path will be converted to absolute path.}
 
-\item{taxon}{optional. select target taxa}
-
-\item{score}{minimum confidence score}
-
 \item{nmax}{maximum number of segments per taxon. defaults to NULL}
+
+\item{nval}{maximum number of segments per taxon to validate. defaults to 10}
 
 \item{sec}{seconds before and after target to extract}
 
 \item{output}{path to write wav files}
 
-\item{hyperlink}{optional. Insert hyperlink to audio file in xlsx document. Only if records are not filtered.}
+\item{hyperlink}{optional. Insert hyper-link to audio file in .xlsx document. Only if records are not filtered.}
 
-\item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
 \description{
-Extract events detected by BirdNET-Analyzer from original recording files. As labels species names and a time-stamp are used. As guidance for manual inspection of results, a maximum of 10 samples per taxon are randomly selected for validation. Selected segments are highlighted using the keyword 'validate' in the Quality column of the resulting `BirdNET.xlsx` file. Furthermore, the Comments column is populated with a consecutive numbering (1:N) per taxon.
-}
-\details{
-There are a couple of important prerequisites:
+Extracts short segments around events detected using AI-based classification.
+A file link is added to the corresponding xlsx database (`BirdNET.xlsx` or `Perch.xlsx`).
+For validation purposes, up to 10 events are picked randomly for each taxon and indicated
+keyword 'validate' in the Quality column (outdated name, will be reamed at some point).
 
-(1) Run analyzer.py to detect events, making sure that --i and --o specify the same location.
-(2) Reshape BirdNET results using function \code{\link{BirdNET}}
+The function can only run once results were formated with \code{BirdNET()}
 }

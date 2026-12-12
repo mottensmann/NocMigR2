@@ -21,6 +21,10 @@ BirdNET_archive_pam(
 \item{db.xlsx}{local database (.xlsx) to which verified records are added}
 
 \item{db.gpkg}{local database (.gpkg) to which verified records are added}
+
+\item{.reformat}{boolean}
+
+\item{.repair}{boolean}
 }
 \description{
 Validated records form PAM sessions are selected from analysis file ('BirdNET.xlsx') and copied to a continously growing data base along with meta-data and audio records (.wav). Events that were falsified or not validated are ignored and remaining only in the source file ('BirdNET.xlsx').

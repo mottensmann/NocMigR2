@@ -17,17 +17,13 @@ BirdNET_extract2(
 \arguments{
 \item{path}{path. Relative path will be converted to absolute path.}
 
-\item{taxon}{optional. select target taxa}
-
-\item{score}{minimum confidence score}
-
 \item{nmax}{maximum number of segments per taxon. defaults to NULL}
 
 \item{sec}{seconds before and after target to extract}
 
 \item{output}{path to write wav files}
 
-\item{hyperlink}{optional. Insert hyperlink to audio file in xlsx document. Only if records are not filtered.}
+\item{hyperlink}{optional. Insert hyper-link to audio file in .xlsx document. Only if records are not filtered.}
 }
 \description{
 Extract specific event from BirdNET results file

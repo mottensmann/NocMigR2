@@ -425,12 +425,12 @@ BirdNET_extract2 <- function(path = NULL,
 #' @inheritParams BirdNET
 #' @export
 #'
-xlsx_append <- function(path, data, model = c('BirdNET v2.4', 'Perch v2')) {
+xlsx_append <- function(path, data, model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
 
   model <- match.arg(model)
 
   # Load existing workbook
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     xlsx <- 'BirdNET.xlsx'
   } else if (model == 'Perch v2') {
     xlsx <- 'Perch.xlsx'

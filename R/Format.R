@@ -72,13 +72,13 @@ reformat_db <- function(path) {
 #' @importFrom openxlsx2 wb_load wb_add_border wb_set_col_widths wb_add_filter wb_freeze_pane
 #' @export
 #'
-reformat_xlsx <- function(path, model = c('BirdNET v2.4', 'Perch v2')) {
+reformat_xlsx <- function(path, model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
 
   if (!dir.exists(path)) stop("provide valid path")
   model <- match.arg(model)
 
   # Load existing workbook
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     xlsx <- 'BirdNET.xlsx'
   } else if (model == 'Perch v2') {
     xlsx <- 'Perch.xlsx'
