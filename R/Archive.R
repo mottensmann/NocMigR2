@@ -128,7 +128,39 @@ BirdNET_archive_pam <- function(BirdNET_results, path2archive, db.xlsx, db.gpkg 
     if (file.exists(db.xlsx)) {
       db_import <- data_df
 
-      db_df <- readxl::read_xlsx(path = db.xlsx, sheet = 'Records')
+      db_df <- suppressWarnings(readxl::read_xlsx(
+        path = db.xlsx,
+        sheet = 'Records',
+        col_types = c(
+          'text',    #Taxon
+          'text',    #Detector
+          'date',    #T1
+          'numeric', #Score
+          'text',    #Comment
+          'text',    #File
+          'text',    #Location
+          'numeric', #Lat
+          'numeric', #Lat
+          'date',    #From
+          'date',    #To
+          'text',    #Duration
+          'text',    #Device
+          'text',    #Micro
+          'numeric', #Min_conf
+          'numeric', #Overlap
+          'numeric', #Sensitivity
+          'text',    #Slist
+          'text',    #Device ID
+          'numeric', #Hz
+          'text',    #Gain
+          'numeric', #Sleep
+          'numeric', #Rec
+          'text',    #Filter
+          'date',    #CTIME
+          'date',    #MTIME
+          'text'    #FilePath
+        )))
+
       if (any(duplicated(db_df))) warning("Database contains duplicates!")
 
       db_merged <- try(rbind(db_df, db_import))
