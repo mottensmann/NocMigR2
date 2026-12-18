@@ -34,14 +34,18 @@ export(xlsx_append)
 import(ggplot2)
 import(magrittr)
 import(openxlsx2)
-importFrom(openxlsx2,wb_add_border)
-importFrom(openxlsx2,wb_add_filter)
-importFrom(openxlsx2,wb_freeze_pane)
-importFrom(openxlsx2,wb_load)
-importFrom(openxlsx2,wb_set_col_widths)
+importFrom(openxlsx2,
+  wb_add_border,
+  wb_add_filter,
+  wb_freeze_pane,
+  wb_load,
+  wb_set_col_widths
+)
 importFrom(readr,read_delim)
-importFrom(sf,st_as_sf)
-importFrom(sf,st_write)
+importFrom(sf,
+  st_as_sf,
+  st_write
+)
 importFrom(tuneR,bind)
 importFrom(utils,read.csv)
 importFrom(warbleR,overlapping_sels)
